@@ -34,7 +34,13 @@ class FarmInventoryListener(
             is ShopMenuHolder -> {
                 if (event.rawSlot >= event.view.topInventory.size) return
                 event.isCancelled = true
-                guiService.handleShopClick(player, event.rawSlot, event.isRightClick, event.isShiftClick)
+                guiService.handleShopClick(
+                    player = player,
+                    slot = event.rawSlot,
+                    rightClick = event.isRightClick,
+                    shiftClick = event.isShiftClick,
+                    middleClick = event.click == ClickType.MIDDLE || event.click.name.contains("MIDDLE")
+                )
             }
             is WarehouseMenuHolder -> {
                 if (event.rawSlot >= event.view.topInventory.size) return

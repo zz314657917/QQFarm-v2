@@ -236,7 +236,7 @@ class FarmGuiService {
         }
     }
 
-    fun handleShopClick(player: Player, slot: Int, rightClick: Boolean, shiftClick: Boolean) {
+    fun handleShopClick(player: Player, slot: Int, rightClick: Boolean, shiftClick: Boolean, middleClick: Boolean) {
         val layout = QQFarmRuntime.config.gui.shop
         when (slot) {
             layout.seedBagSlot -> {
@@ -254,9 +254,20 @@ class FarmGuiService {
         }
 
         val crop = cropEntries().getOrNull(shopCropSlots().indexOf(slot)) ?: return
-        val amount = if (rightClick) 10 else 1
         val currency = if (shiftClick) CurrencyType.POINTS else CurrencyType.GOLD
         runAction(player) {
+            val amount = if (middleClick) {
+                QQFarmRuntime.service
+                    .loadOrCreate(player.uniqueId.toString(), player.name)
+                    .emptyUnlockedLandCount()
+            } else if (rightClick) {
+                10
+            } else {
+                1
+            }
+            if (amount <= 0) {
+                throw IllegalStateException("no-available-land")
+            }
             val totalCost = if (currency == CurrencyType.POINTS) crop.seedPointPrice * amount else crop.seedGoldPrice * amount
             QQFarmRuntime.service.buySeeds(
                 uuid = player.uniqueId.toString(),
@@ -675,10 +686,13 @@ class FarmGuiService {
                 if (state.level < crop.requiredLevel) {
                     add(msg("gui.shop.item.level-blocked", mapOf("current" to state.level.toString(), "required" to crop.requiredLevel.toString())))
                 }
+                val emptyLands = state.emptyUnlockedLandCount().toString()
                 add(msg("gui.shop.item.click-gold-one"))
                 add(msg("gui.shop.item.click-gold-ten"))
+                add(msg("gui.shop.item.click-gold-empty", mapOf("amount" to emptyLands)))
                 add(msg("gui.shop.item.click-points-one"))
                 add(msg("gui.shop.item.click-points-ten"))
+                add(msg("gui.shop.item.click-points-empty", mapOf("amount" to emptyLands)))
             }
             inventory.setItemIfValid(slot, actionItem(materialForCrop(crop.id), "&a${crop.displayName}", *lore.toTypedArray()))
         }

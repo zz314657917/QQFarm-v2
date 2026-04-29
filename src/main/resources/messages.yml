@@ -148,8 +148,10 @@ gui:
       level-blocked: "&c当前等级 {current}，需要达到 {required} 级"
       click-gold-one: "&7左键：金币购买 1 个"
       click-gold-ten: "&7右键：金币购买 10 个"
+      click-gold-empty: "&7中键：金币购买 {amount} 个（当前空地数）"
       click-points-one: "&7Shift 左键：点券购买 1 个"
       click-points-ten: "&7Shift 右键：点券购买 10 个"
+      click-points-empty: "&7Shift 中键：点券购买 {amount} 个（当前空地数）"
   warehouse:
     item:
       stored: "&7库存：{amount}"

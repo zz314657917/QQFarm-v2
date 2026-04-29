@@ -20,6 +20,8 @@ data class PlayerFarmState(
 
     fun unlockedLandCount(): Int = lands.count { it.unlocked }
 
+    fun emptyUnlockedLandCount(): Int = lands.count { it.unlocked && it.crop == null }
+
     fun withSeed(cropId: String, amount: Int): PlayerFarmState {
         val next = seedBag.toMutableMap()
         next[cropId] = (next[cropId] ?: 0) + amount

@@ -38,6 +38,7 @@ class FarmEngineTest {
         val state = engine.createNewPlayer(uuid = "player-1", name = "Steve")
 
         assertEquals(2, state.unlockedLandCount())
+        assertEquals(2, state.emptyUnlockedLandCount())
         assertEquals(4, state.lands.size)
         assertEquals(16, state.warehouseCapacity)
         assertTrue(state.lands[0].unlocked)
@@ -57,6 +58,7 @@ class FarmEngineTest {
         )
 
         assertEquals(1, planted.seedBag["wheat"])
+        assertEquals(1, planted.emptyUnlockedLandCount())
         assertEquals(CropStage.SPROUT, planted.lands[0].crop!!.stageAt(1_000L))
         assertEquals(1_201_000L, planted.lands[0].crop!!.readyAt)
         assertEquals(1_801_000L, planted.lands[0].crop!!.witherAt)
