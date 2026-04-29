@@ -1,0 +1,11 @@
+# 主农场界面布局
+size: 54
+land-slots: [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39]
+seed-bag-slot: 45
+shop-slot: 46
+friend-slot: 47
+breeder-slot: 48
+stats-slot: 49
+harvest-all-slot: 51
+warehouse-slot: 52
+fertilizer-slot: 53

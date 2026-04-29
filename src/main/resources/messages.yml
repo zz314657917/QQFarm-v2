@@ -1,0 +1,311 @@
+player-only: "&c该命令只能由玩家执行。"
+reloaded: "&aQQFarm v2 运行时已重载。代码与 GUI 结构改动需要重启服务器后生效。"
+feature-deferred: "&e这个旧版 v1 功能已延期到后续 v2 Sprint。"
+operation-failed: "&c操作失败。"
+player-state-loading: "&e玩家数据正在与共享状态同步，请稍候再试。"
+player-state-unavailable: "&c共享玩家数据当前不可用，请联系管理员检查 LmCore-v2。"
+invalid-amount: "&c数量无效。"
+invalid-land-index: "&c目标土地不存在。"
+land-locked: "&c这块土地尚未解锁。"
+land-occupied: "&c这块土地已经种了作物。"
+seed-not-owned: "&c你没有可用于播种的种子。"
+land-no-crop: "&c这块土地当前没有作物。"
+crop-mismatch: "&c目标作物状态异常，请重试。"
+crop-not-ready: "&c作物尚未成熟。"
+warehouse-full: "&c仓库容量已满。"
+no-locked-land: "&c已经没有可解锁的土地了。"
+gold-deposit-failed: "&c金币结算失败。"
+land-not-found: "&c未找到目标土地。"
+no-available-land: "&c当前没有可用空地。"
+fertilizer-insufficient: "&c化肥时间不足，请先去商店购买。"
+crop-not-ready-fertilizer: "&c该作物当前无法继续施肥。"
+no-seeds: "&e你还没有任何种子。请右键空地，或使用 /farm shop 购买。"
+seed-bought-gold: "&a已使用 {cost} 金币购买 {amount} 个 {crop} 种子。"
+seed-bought-points: "&a已使用 {cost} 点券购买 {amount} 个 {crop} 种子。"
+crop-planted: "&a已种下 {crop}。"
+seed-bag-plant-all: "&a已使用 {crop} 播种 {amount} 块空地。"
+crop-harvested: "&a已收获 {amount} 个 {crop}，并放入仓库。"
+crop-sold: "&a已出售 {amount} 个 {crop}，赚取 {gold} 金币。"
+harvest-all-done: "&a已一键收获 {lands} 块土地，共获得 {amount} 个作物。"
+fertilizer-applied: "&d已施肥。"
+fertilizer-bought-gold: "&a已使用金币购买 {minutes} 分钟化肥时间。当前库存：{amount} 分钟。"
+fertilizer-bought-points: "&a已使用点券购买 {minutes} 分钟化肥时间。当前库存：{amount} 分钟。"
+fertilizer-used-basic: "&d已使用普通施肥，作物成长已加速。"
+fertilizer-used-instant: "&d已使用强力施肥，作物已立即成熟。"
+land-unlocked: "&a已解锁下一块土地。"
+crop-cleared: "&e已清理枯萎作物。"
+crop-growing: "&7该作物仍在生长中。"
+no-mature-crops: "&e当前没有可一键收获的成熟作物。"
+gold-disabled: "&c金币经济不可用。请安装或修复 Vault/经济提供者。"
+points-disabled: "&c点券经济不可用。请安装或修复 PlayerPoints。"
+gold-insufficient: "&c金币不足。"
+points-insufficient: "&c点券不足。"
+warehouse-insufficient: "&c仓库中的作物数量不足。"
+crop-not-found: "&c未找到该作物。"
+player-not-found: "&c未找到玩家状态。"
+target-player-not-found: "&c未找到玩家 {player}。"
+fertilizer-admin-give: "&a已为 {player} 增加 {minutes} 分钟化肥时间。当前剩余：{remaining} 分钟。"
+fertilizer-admin-take: "&e已为 {player} 扣除 {minutes} 分钟化肥时间。当前剩余：{remaining} 分钟。"
+fertilizer-admin-set: "&a已将 {player} 的化肥时间设置为 {remaining} 分钟。"
+fertilizer-admin-notify: "&d你的化肥时间已被管理员调整，当前剩余：{remaining} 分钟。"
+friend-request-sent: "&a已向 {player} 发送好友申请。"
+friend-request-accepted: "&a已接受 {player} 的好友申请。"
+steal-success: "&a你成功偷取了 {amount} 个 {crop}。"
+friend-self-not-allowed: "&c不能对自己执行该好友操作。"
+friend-already-added: "&e你们已经是好友了。"
+friend-request-exists: "&e该好友申请已经存在。"
+friend-request-not-found: "&c未找到对应的好友申请。"
+friend-limit-reached: "&c好友数量已达到上限。"
+friend-visit-not-allowed: "&c只能访问好友农场。"
+friend-offline-visit-disabled: "&c当前配置不允许访问离线好友农场。"
+steal-daily-limit: "&c今日偷菜次数已达上限。"
+steal-owner-cooldown: "&c你对这个农场主的偷菜冷却尚未结束。"
+steal-land-already-used: "&c今天已经偷过这块地了。"
+task-not-found: "&c未找到对应的每日任务。"
+task-not-ready: "&e该任务尚未完成，暂时不能领取奖励。"
+task-already-claimed: "&7该任务奖励今天已经领取过了。"
+task-claimed: "&a已领取任务奖励：{task}。"
+
+gui:
+  title:
+    main: "&6QQ农场 v2"
+    shop: "&aQQ农场商店"
+    warehouse: "&eQQ农场仓库"
+    seed-bag: "&e种子背包"
+    visit: "&6访问 {player} 的农场"
+    friend-list: "&b好友列表"
+    friend-requests: "&e好友申请"
+    farm-events: "&d农场事件"
+    task: "&a每日任务"
+    rank: "&b农场排行"
+  common:
+    back:
+      name: "&c返回"
+      lore: "&7返回上一页"
+  main:
+    seed-bag:
+      name: "&e种子背包"
+      lore: "&7当前拥有种子总数：{amount}"
+    shop:
+      name: "&a商店"
+      lore: "&7打开种子商店"
+    friend:
+      name: "&b好友"
+      lore: "&7当前好友：{amount}"
+      lore-requests: "&7待处理申请：{requests}"
+    breeder:
+      name: "&7培育槽"
+      lore: "&8本期仍未开放"
+    stats:
+      name: "&b统计"
+      lore: "&7查看个人统计"
+    harvest-all:
+      name: "&6一键收获"
+      lore-ready: "&7当前可收获土地：{amount}"
+      lore-click: "&7点击收获所有成熟作物"
+    warehouse:
+      name: "&e仓库"
+      lore: "&7打开仓库"
+    fertilizer:
+      name: "&d化肥"
+      lore-stock: "&7当前化肥库存：{minutes} 分钟"
+      lore-package: "&7每份化肥时长：{minutes} 分钟"
+      lore-gold: "&7金币价格：{amount}"
+      lore-points: "&7点券价格：{amount}"
+      click-gold-one: "&7左键：金币购买 1 份"
+      click-gold-ten: "&7右键：金币购买 10 份"
+      click-points-one: "&7Shift 左键：点券购买 1 份"
+      click-points-ten: "&7Shift 右键：点券购买 10 份"
+  visit:
+    back:
+      name: "&c返回自己的农场"
+      lore: "&7退出访问状态"
+    stats:
+      name: "&b查看对方统计"
+      lore: "&7查看 {player} 当前农场统计"
+    readonly:
+      name: "&8访问态只读"
+      lore: "&7此功能在访问好友农场时不可用"
+  shop:
+    seed-bag:
+      name: "&e种子背包"
+      lore: "&7当前拥有种子总数：{amount}"
+    fertilizer:
+      name: "&d化肥商店"
+      stock: "&7当前化肥库存：{minutes} 分钟"
+      package: "&7每份化肥时长：{minutes} 分钟"
+      gold: "&7金币价格：{amount}"
+      points: "&7点券价格：{amount}"
+      click-gold-one: "&7左键：金币购买 1 份"
+      click-gold-ten: "&7右键：金币购买 10 份"
+      click-points-one: "&7Shift 左键：点券购买 1 份"
+      click-points-ten: "&7Shift 右键：点券购买 10 份"
+    item:
+      gold: "&7金币：{amount}"
+      points: "&7点券：{amount}"
+      owned: "&7拥有：{amount}"
+      required-level: "&7需求等级：{level}"
+      level-blocked: "&c当前等级 {current}，需要达到 {required} 级"
+      click-gold-one: "&7左键：金币购买 1 个"
+      click-gold-ten: "&7右键：金币购买 10 个"
+      click-points-one: "&7Shift 左键：点券购买 1 个"
+      click-points-ten: "&7Shift 右键：点券购买 10 个"
+  warehouse:
+    item:
+      stored: "&7库存：{amount}"
+      click-one: "&7左键：出售 1 个"
+      click-all: "&7Shift 左键：全部出售"
+  land:
+    locked:
+      name: "&c未解锁土地 #{index}"
+      lore-gold: "&7左键：使用 {amount} 金币解锁"
+      lore-points: "&7右键：使用 {amount} 点券解锁"
+    empty:
+      name: "&6空土地 #{index}"
+      lore-plant: "&7左键：打开种子背包"
+      lore-shop: "&7右键：打开商店"
+    crop:
+      name: "&a{crop} #{index}"
+      stage: "&7阶段：{stage}"
+      grow-time: "&7成长时间：{minutes} 分钟"
+      planted-at: "&7播种时间：{time}"
+      remaining-ready: "&7距离成熟：{minutes} 分钟"
+      remaining-wither: "&7距离枯萎：{minutes} 分钟"
+      ready-now: "&7当前已成熟，可立刻收获"
+      withered-now: "&7当前已枯萎，需要铲除"
+      action-harvest: "&7点击收获"
+      action-clear: "&7点击清理"
+      action-growing: "&7仍在生长中"
+      action-fertilize-basic: "&7左键：普通施肥加速成长"
+      action-fertilize-instant: "&7右键：强力施肥立刻成熟"
+      action-middle-clear: "&7中键：铲除当前作物"
+  stage:
+    sprout: "发芽"
+    seedling: "幼苗"
+    flowering: "开花"
+    mature: "成熟"
+    withered: "枯萎"
+  seed-bag:
+    title:
+      name: "&e种子背包"
+      lore-select: "&7从这里选择已经购买的种子"
+      lore-left: "&7左键：播种 1 个"
+      lore-right: "&7右键：尽量种满所有空地"
+    item:
+      amount: "&7数量：{amount}"
+      required-level: "&7需求等级：{level}"
+      click-one: "&7左键：播种 1 个"
+      click-all: "&7右键：尽量种满空地"
+  friend-list:
+    requests:
+      name: "&e好友申请"
+      lore: "&7待处理申请：{amount}"
+    friend:
+      name: "&b{player}"
+      lore-visit: "&7左键访问该好友农场"
+      lore-status: "&7当前状态：{status}"
+    status:
+      online: "&a在线"
+      offline: "&7离线"
+  friend-requests:
+    request:
+      name: "&e{player}"
+      lore-accept: "&7左键接受该好友申请"
+  farm-events:
+    previous:
+      name: "&e上一页"
+      lore: "&7查看更早的事件"
+    next:
+      name: "&e下一页"
+      lore: "&7查看更新的事件"
+    type:
+      friend-request: "&e收到好友申请"
+      friend-accepted: "&a好友申请已接受"
+      steal-success: "&c作物被偷取"
+      steal-blocked: "&7偷菜被拦截"
+    item:
+      lore: "&7玩家：{player} &8| &7地块：{land} &8| &7作物：{crop} &8| &7数量：{amount}"
+  task:
+    summary:
+      name: "&a每日任务总览"
+      lore-completed: "&7已完成：&a{amount}&7/&e{total}"
+      lore-claimed: "&7已领取：&a{amount}"
+    item:
+      progress: "&7进度：&a{current}&7/&e{target}"
+      reward-gold: "&7奖励：&6金币 x {amount}"
+      reward-exp: "&7奖励：&b经验 x {amount}"
+      reward-seed: "&7奖励：&a{crop} 种子 x {amount}"
+      reward-empty: "&7奖励：无"
+      status-progress: "&e状态：进行中"
+      status-completed: "&a状态：可领取"
+      status-claimed: "&7状态：已领取"
+      click-claim: "&7点击领取任务奖励"
+  rank:
+    summary:
+      name: "&b农场排行"
+      lore-category: "&7当前榜单：&f{category}"
+      lore-self: "&7我的排名：&e#{rank} &8| &7当前值：&f{value}"
+      lore-page: "&7当前页：&f{page}"
+    nav:
+      previous:
+        name: "&e上一页"
+        lore: "&7查看上一页排行"
+      next:
+        name: "&e下一页"
+        lore: "&7查看下一页排行"
+    category:
+      level:
+        name: "&a等级榜"
+        lore: "&7按农场等级排序"
+        short: "等级"
+      gold:
+        name: "&6金币榜"
+        lore: "&7按累计卖出金币排序"
+        short: "金币"
+      harvest:
+        name: "&e收获榜"
+        lore: "&7按累计收获次数排序"
+        short: "收获"
+    entry:
+      lore-value: "&7{category}：&f{value}"
+      lore-player: "&7玩家：&f{player}"
+      lore-self: "&a你自己"
+      lore-other: "&7点击切换榜单"
+
+stats:
+  header: "&6QQ农场统计"
+  level: "&7等级：&a{level}"
+  exp: "&7经验：&e{exp} / {required}"
+  exp-progress: "&7经验进度：&b{progress}%"
+  gold: "&7金币：&e{amount}"
+  points: "&7点券：&b{amount}"
+  lands: "&7土地：&a{current} / {max}"
+  warehouse: "&7仓库：&e{current} / {max}"
+  fertilizer: "&7化肥库存：&d{minutes} 分钟"
+  planted: "&7累计播种：&a{amount}"
+  harvested: "&7累计收获：&a{amount}"
+
+error:
+  player-only: "&c该命令只能由玩家执行。"
+  operation-failed: "&c操作失败。"
+  level-insufficient-buy: "&c当前等级不足，无法购买该作物种子。"
+  level-insufficient-plant: "&c当前等级不足，无法播种该作物。"
+
+help:
+  lines:
+    - "&6QQ农场帮助"
+    - "&7/farm &f- 打开主农场界面"
+    - "&7/farm shop &f- 打开商店，购买种子和化肥"
+    - "&7/farm warehouse &f- 打开仓库，出售作物"
+    - "&7/farm stats &f- 查看等级、经验、金币、仓库与化肥统计"
+    - "&7/farm friend &f- 打开好友列表"
+    - "&7/farm friend add <玩家> &f- 发送好友申请"
+    - "&7/farm friend accept <玩家> &f- 接受好友申请"
+    - "&7/farm friend visit <玩家> &f- 访问好友农场并偷取成熟作物"
+    - "&7/farm friend events &f- 查看最近农场事件"
+    - "&7/farm task &f- 查看每日任务并领取奖励"
+    - "&7/farm rank &f- 查看等级、金币与收获排行"
+    - "&7/farm reload &f- 重载资源和运行时"
+    - "&7/farm fertilizer <give|take|set> <玩家> <分钟> &f- 管理玩家化肥剩余时间"
+    - "&7/farm help &f- 查看帮助"
+    - "&8操作提示：空地左键打开种子背包，右键打开商店；访问好友农场时只能偷成熟作物，点击好友按钮可返回自己的农场。"

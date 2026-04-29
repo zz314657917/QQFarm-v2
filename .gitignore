@@ -1,0 +1,15 @@
+/.idea
+/.vscode
+/claude.md
+/hs_err_pid100392.log
+/hs_err_pid121620.log
+/hs_err_pid65732.log
+/hs_err_pid73704.log
+/lib
+/QQFarm.iml
+/replay_pid100392.log
+/replay_pid121620.log
+/replay_pid73704.log
+/target
+/.gradle
+/build

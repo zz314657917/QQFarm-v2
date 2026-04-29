@@ -1,0 +1,51 @@
+daily-tasks:
+  enabled: true
+  reset-hour: 0
+  tasks:
+    plant-task:
+      id: "plant-task"
+      name: "播种 3 次"
+      description:
+        - "完成任意播种 3 次"
+      type: "PLANT"
+      target: 3
+      reward:
+        exp: 10
+        seeds:
+          wheat: 1
+      icon: "SEEDS"
+    harvest-task:
+      id: "harvest-task"
+      name: "收获 2 次"
+      description:
+        - "收获成熟作物 2 次"
+      type: "HARVEST"
+      target: 2
+      reward:
+        exp: 15
+        seeds:
+          wheat: 2
+      icon: "WHEAT"
+    sell-task:
+      id: "sell-task"
+      name: "出售 6 个作物"
+      description:
+        - "从仓库出售 6 个作物"
+      type: "SELL"
+      target: 6
+      reward:
+        exp: 20
+        seeds:
+          wheat: 3
+      icon: "EMERALD"
+    steal-task:
+      id: "steal-task"
+      name: "偷菜 1 次"
+      description:
+        - "成功偷取好友成熟作物 1 次"
+      type: "STEAL"
+      target: 1
+      reward:
+        seeds:
+          wheat: 1
+      icon: "GOLD_INGOT"

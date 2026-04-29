@@ -1,0 +1,4 @@
+# 好友与访问配置
+max-friends: 50
+allow-offline-visit: true
+request-expire-days: 7

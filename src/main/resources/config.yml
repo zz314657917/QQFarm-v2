@@ -1,0 +1,36 @@
+# 存储后端配置。
+storage:
+  type: yaml
+  yaml-folder: playerdata
+  mysql:
+    # mysql 模式下由 LmCore-v2 提供真实数据库连接。
+    # 默认使用 LmCore database("QQFarm") profile；未单独配置时会回退到 LmCore default profile。
+    lmcore-profile: "QQFarm"
+
+# 商店配置。
+shop:
+  fertilizer:
+    gold-cost: 50
+    point-cost: 1
+
+# 定时刷新配置。
+scheduler:
+  growth-refresh-ticks: 100
+
+# 核心玩法参数。
+game:
+  initial-unlocked-lands: 2
+  max-lands: 24
+  warehouse-base-capacity: 200
+  fertilizer:
+    minutes-per-purchase: 5
+    growth-reduction-percent: 20
+  progression:
+    harvest-exp-formula: required-level-times-yield
+    level-exp-base: 100
+    level-exp-step: 100
+  land-unlock:
+    base-gold: 100
+    gold-step: 50
+    base-points: 2
+    points-step: 1

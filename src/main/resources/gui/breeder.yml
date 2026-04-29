@@ -1,0 +1,6 @@
+# breeder 界面布局
+size: 54
+slot-items: [20, 22, 24]
+info-slot: 4
+summary-slot: 13
+back-slot: 49

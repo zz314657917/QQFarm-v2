@@ -1,0 +1,6 @@
+# 商店界面布局
+size: 54
+crop-slots: [10, 12, 14, 16, 28, 30, 32, 34]
+seed-bag-slot: 45
+back-slot: 49
+fertilizer-slot: 53

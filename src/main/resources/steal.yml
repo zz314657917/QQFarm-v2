@@ -1,0 +1,6 @@
+# 偷菜配置
+daily-limit: 20
+owner-cooldown-seconds: 300
+max-steal-ratio: 0.3
+single-steal-min: 1
+single-steal-max: 2

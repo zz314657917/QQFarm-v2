@@ -1,0 +1,30 @@
+# 作物基础配置。键名为内部 ID，不要随意修改。
+wheat:
+  display-name: "小麦"
+  seed-gold-price: 10
+  seed-point-price: 1
+  grow-minutes: 20
+  wither-minutes: 10
+  sell-gold: 6
+  required-level: 1
+  yield-amount: 3
+
+carrot:
+  display-name: "胡萝卜"
+  seed-gold-price: 14
+  seed-point-price: 2
+  grow-minutes: 25
+  wither-minutes: 12
+  sell-gold: 8
+  required-level: 1
+  yield-amount: 4
+
+potato:
+  display-name: "土豆"
+  seed-gold-price: 18
+  seed-point-price: 2
+  grow-minutes: 30
+  wither-minutes: 15
+  sell-gold: 10
+  required-level: 2
+  yield-amount: 4

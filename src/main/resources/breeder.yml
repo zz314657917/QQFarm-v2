@@ -1,0 +1,33 @@
+# breeder 基础配置
+slots:
+  default-open: 1
+  max-slots: 3
+  permission-slot-2: "farm.slot.2"
+  permission-slot-3: "farm.slot.3"
+
+effects:
+  guard:
+    patterns: []
+    per-level: 0
+    max-total: 95
+    base-chance: 30
+    multiplier: 0.7
+  growth:
+    patterns: []
+    per-level: 3
+    max-total: 30
+  yield:
+    patterns: []
+    per-level: 5
+    max-total: 50
+  sell:
+    patterns: []
+    per-level: 5
+    max-total: 50
+  exp:
+    patterns: []
+    per-level: 5
+    max-total: 100
+
+events:
+  max-recent: 50
