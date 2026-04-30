@@ -40,5 +40,6 @@ last_verified: 2026-04-22
 - Sprint 1：v2 基础版，覆盖构建骨架、核心领域、YAML/MySQL 持久化、主命令、基础 GUI、外部 Hook 和测试基线。
 - Sprint 2：恢复好友访问与社交偷菜链路，并补齐 owner event 与 BlackBox 本地自动化回归。
 - Sprint 3：恢复 `VIP / 任务 / 排行` 这条扩展系统链路。
-- Sprint 4：恢复 `pet / breeder` 及其关联 GUI 与联动效果。
-- Sprint 5：做收口优化、兼容说明、迁移辅助和长期维护文档。
+- Sprint 4：性能与稳定性治理，重点处理主线程 IO、排行榜后台刷新/索引、离线玩家查找、reload 失败提示和本机路径配置化。
+- Sprint 5：恢复 `pet / breeder` 及其关联 GUI 与联动效果。
+- Sprint 6：做收口优化、兼容说明、迁移辅助和长期维护文档。

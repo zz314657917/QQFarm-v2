@@ -29,6 +29,7 @@ object QQFarmPlugin : Plugin() {
     private val guiListener = FarmInventoryListener(guiService)
     private val lifecycleListener = FarmPlayerLifecycleListener()
     private var refreshTaskId: Int = -1
+    private var rankingRefreshTaskId: Int = -1
     private var placeholderExpansion: QQFarmPlaceholderExpansion? = null
     private var playerStateHandle: cc.mcstory.lmcore.api.PlayerStateHandle<com.qqfarm.v2.domain.PlayerFarmState>? = null
     private var activeMysqlProfile: String? = null
@@ -49,6 +50,9 @@ object QQFarmPlugin : Plugin() {
         if (refreshTaskId >= 0) {
             Bukkit.getScheduler().cancelTask(refreshTaskId)
         }
+        if (rankingRefreshTaskId >= 0) {
+            Bukkit.getScheduler().cancelTask(rankingRefreshTaskId)
+        }
         runCatching { placeholderExpansion?.unregister() }
         QQFarmRuntime.reset()
     }
@@ -57,6 +61,10 @@ object QQFarmPlugin : Plugin() {
         if (refreshTaskId >= 0) {
             Bukkit.getScheduler().cancelTask(refreshTaskId)
             refreshTaskId = -1
+        }
+        if (rankingRefreshTaskId >= 0) {
+            Bukkit.getScheduler().cancelTask(rankingRefreshTaskId)
+            rankingRefreshTaskId = -1
         }
         runCatching { placeholderExpansion?.unregister() }
         QQFarmRuntime.reset()
@@ -123,6 +131,13 @@ object QQFarmPlugin : Plugin() {
             config.growthRefreshTicks,
             config.growthRefreshTicks
         )
+
+        rankingRefreshTaskId = Bukkit.getScheduler().runTaskTimerAsynchronously(
+            BukkitPlugin.getInstance(),
+            Runnable { service.refreshRankingSnapshots() },
+            20L,
+            config.growthRefreshTicks.coerceAtLeast(20L)
+        ).taskId
 
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
             placeholderExpansion = QQFarmPlaceholderExpansion().also { it.register() }

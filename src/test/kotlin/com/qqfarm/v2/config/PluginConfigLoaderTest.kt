@@ -252,4 +252,54 @@ class PluginConfigLoaderTest {
         assertEquals(listOf(19, 20, 21), config.gui.rank.entrySlots)
         assertEquals(2, config.gui.rank.harvestSlot)
     }
+
+    @Test
+    fun `load coerces unsafe numeric config values`() {
+        val configFile = tempDir.resolve("config.yml")
+        configFile.writeText(
+            """
+            storage:
+              type: yaml
+              yaml-folder: playerdata
+            shop:
+              fertilizer:
+                gold-cost: -50
+                point-cost: -1
+            scheduler:
+              growth-refresh-ticks: 0
+            game:
+              initial-unlocked-lands: 8
+              max-lands: 3
+              warehouse-base-capacity: 0
+              fertilizer:
+                minutes-per-purchase: 0
+                growth-reduction-percent: 150
+              progression:
+                level-exp-base: 0
+                level-exp-step: -5
+              land-unlock:
+                base-gold: -100
+                gold-step: -50
+                base-points: -2
+                points-step: -1
+            """.trimIndent()
+        )
+
+        val config = PluginConfigLoader.load(configFile.toFile())
+
+        assertEquals(0L, config.fertilizerGoldCost)
+        assertEquals(0, config.fertilizerPointCost)
+        assertEquals(1L, config.growthRefreshTicks)
+        assertEquals(8, config.rules.initialUnlockedLands)
+        assertEquals(8, config.rules.maxLands)
+        assertEquals(1, config.rules.warehouseBaseCapacity)
+        assertEquals(1, config.rules.fertilizerMinutesPerPurchase)
+        assertEquals(100, config.rules.fertilizerGrowthReductionPercent)
+        assertEquals(1, config.rules.levelExpBase)
+        assertEquals(0, config.rules.levelExpStep)
+        assertEquals(0L, config.rules.landUnlockBaseGold)
+        assertEquals(0L, config.rules.landUnlockGoldStep)
+        assertEquals(0, config.rules.landUnlockBasePoints)
+        assertEquals(0, config.rules.landUnlockPointsStep)
+    }
 }

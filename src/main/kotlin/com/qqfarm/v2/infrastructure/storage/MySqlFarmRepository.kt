@@ -65,10 +65,17 @@ class MySqlFarmRepository(
     override fun save(state: PlayerFarmState) {
         connectionFactory().use { connection ->
             connection.autoCommit = false
-            if (update(connection, state) == 0) {
-                insert(connection, state)
+            try {
+                if (update(connection, state) == 0) {
+                    insert(connection, state)
+                }
+                connection.commit()
+            } catch (throwable: Throwable) {
+                runCatching { connection.rollback() }
+                throw throwable
+            } finally {
+                connection.autoCommit = true
             }
-            connection.commit()
         }
     }
 

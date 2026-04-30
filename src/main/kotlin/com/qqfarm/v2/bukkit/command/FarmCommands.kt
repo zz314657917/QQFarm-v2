@@ -3,7 +3,6 @@ package com.qqfarm.v2.bukkit.command
 import com.qqfarm.v2.QQFarmRuntime
 import com.qqfarm.v2.QQFarmPlugin
 import org.bukkit.Bukkit
-import org.bukkit.OfflinePlayer
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import taboolib.common.platform.command.CommandBody
@@ -24,19 +23,38 @@ object FarmCommands {
     private val gui by lazy { QQFarmPlugin.guiService }
     private val suggestedFertilizerMinutes = listOf("5", "30", "60", "120")
 
+    private data class ResolvedTargetPlayer(
+        val uuid: String,
+        val name: String,
+        val onlinePlayer: Player?
+    ) {
+        val online: Boolean
+            get() = onlinePlayer != null
+    }
+
     private fun sendHelp(sender: CommandSender) {
         QQFarmRuntime.messages.sendList(sender, "help.lines")
     }
 
-    private fun resolveTargetPlayer(name: String): OfflinePlayer? {
+    private fun resolveTargetPlayer(name: String): ResolvedTargetPlayer? {
         val online = Bukkit.getPlayerExact(name)
         if (online != null) {
-            return online
+            return ResolvedTargetPlayer(
+                uuid = online.uniqueId.toString(),
+                name = online.name,
+                onlinePlayer = online
+            )
         }
-        return Bukkit.getOfflinePlayers().firstOrNull { it.name?.equals(name, ignoreCase = true) == true }
+        return QQFarmRuntime.service.findKnownPlayerByName(name)?.let { known ->
+            ResolvedTargetPlayer(uuid = known.uuid, name = known.name, onlinePlayer = null)
+        }
     }
 
     private fun sendFailure(sender: CommandSender, throwable: Throwable) {
+        if (!QQFarmRuntime.isInstalled()) {
+            sender.sendMessage("§cQQFarm v2 运行时不可用，请检查后台错误后重新加载。")
+            return
+        }
         val key = throwable.message ?: "error.operation-failed"
         when {
             QQFarmRuntime.messages.contains(key) -> QQFarmRuntime.messages.send(sender, key)
@@ -52,7 +70,7 @@ object FarmCommands {
         action: String
     ) {
         val target = resolveTargetPlayer(targetName)
-        if (target == null || target.name.isNullOrBlank()) {
+        if (target == null || target.name.isBlank()) {
             QQFarmRuntime.messages.send(sender, "target-player-not-found", mapOf("player" to targetName))
             return
         }
@@ -68,11 +86,11 @@ object FarmCommands {
         val validMinutes = minutes ?: return
         runCatching {
             val now = System.currentTimeMillis()
-            QQFarmRuntime.service.preloadPlayer(target.uniqueId.toString(), target.name!!)
+            QQFarmRuntime.service.preloadPlayer(target.uuid, target.name)
             val updated = when (action) {
-                "give" -> QQFarmRuntime.service.giveFertilizerMinutes(target.uniqueId.toString(), validMinutes, now)
-                "take" -> QQFarmRuntime.service.takeFertilizerMinutes(target.uniqueId.toString(), validMinutes, now)
-                "set" -> QQFarmRuntime.service.setFertilizerMinutes(target.uniqueId.toString(), validMinutes, now)
+                "give" -> QQFarmRuntime.service.giveFertilizerMinutes(target.uuid, validMinutes, now)
+                "take" -> QQFarmRuntime.service.takeFertilizerMinutes(target.uuid, validMinutes, now)
+                "set" -> QQFarmRuntime.service.setFertilizerMinutes(target.uuid, validMinutes, now)
                 else -> error("operation-failed")
             }
             val remaining = QQFarmRuntime.service.remainingFertilizerMinutes(updated, now)
@@ -80,19 +98,19 @@ object FarmCommands {
                 sender,
                 "fertilizer-admin-$action",
                 mapOf(
-                    "player" to target.name!!,
+                    "player" to target.name,
                     "minutes" to validMinutes.toString(),
                     "remaining" to remaining.toString()
                 )
             )
-            target.player?.let { online ->
+            target.onlinePlayer?.let { online ->
                 QQFarmRuntime.messages.send(
                     online,
                     "fertilizer-admin-notify",
                     mapOf("remaining" to remaining.toString())
                 )
             }
-            gui.refresh(target.player ?: return@runCatching)
+            gui.refresh(target.onlinePlayer ?: return@runCatching)
         }.onFailure { sendFailure(sender, it) }
     }
 
@@ -219,7 +237,7 @@ object FarmCommands {
                     }
                     val targetName = context["player"]
                     val target = resolveTargetPlayer(targetName)
-                    if (target == null || target.name.isNullOrBlank()) {
+                    if (target == null || target.name.isBlank()) {
                         QQFarmRuntime.messages.send(sender, "target-player-not-found", mapOf("player" to targetName))
                         return@execute
                     }
@@ -227,11 +245,11 @@ object FarmCommands {
                         QQFarmRuntime.service.sendFriendRequest(
                             fromUuid = sender.uniqueId.toString(),
                             fromName = sender.name,
-                            targetUuid = target.uniqueId.toString(),
-                            targetName = target.name!!,
+                            targetUuid = target.uuid,
+                            targetName = target.name,
                             now = System.currentTimeMillis()
                         )
-                        QQFarmRuntime.messages.send(sender, "friend-request-sent", mapOf("player" to target.name!!))
+                        QQFarmRuntime.messages.send(sender, "friend-request-sent", mapOf("player" to target.name))
                     }.onFailure { sendFailure(sender, it) }
                 }
             }
@@ -256,17 +274,17 @@ object FarmCommands {
                     }
                     val targetName = context["player"]
                     val target = resolveTargetPlayer(targetName)
-                    if (target == null || target.name.isNullOrBlank()) {
+                    if (target == null || target.name.isBlank()) {
                         QQFarmRuntime.messages.send(sender, "target-player-not-found", mapOf("player" to targetName))
                         return@execute
                     }
                     runCatching {
                         QQFarmRuntime.service.acceptFriendRequest(
                             ownerUuid = sender.uniqueId.toString(),
-                            requesterUuid = target.uniqueId.toString(),
+                            requesterUuid = target.uuid,
                             now = System.currentTimeMillis()
                         )
-                        QQFarmRuntime.messages.send(sender, "friend-request-accepted", mapOf("player" to target.name!!))
+                        QQFarmRuntime.messages.send(sender, "friend-request-accepted", mapOf("player" to target.name))
                     }.onFailure { sendFailure(sender, it) }
                 }
             }
@@ -290,12 +308,12 @@ object FarmCommands {
                     }
                     val targetName = context["player"]
                     val target = resolveTargetPlayer(targetName)
-                    if (target == null || target.name.isNullOrBlank()) {
+                    if (target == null || target.name.isBlank()) {
                         QQFarmRuntime.messages.send(sender, "target-player-not-found", mapOf("player" to targetName))
                         return@execute
                     }
                     runCatching {
-                        gui.openMain(sender, target.uniqueId.toString(), target.name!!, target.isOnline)
+                        gui.openMain(sender, target.uuid, target.name, target.online)
                     }.onFailure { sendFailure(sender, it) }
                 }
             }

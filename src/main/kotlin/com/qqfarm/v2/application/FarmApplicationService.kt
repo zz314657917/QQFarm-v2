@@ -21,6 +21,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
 
 enum class FertilizerMode {
     BASIC,
@@ -45,11 +46,14 @@ class FarmApplicationService(
     private val taskConfig: TaskConfig = TaskConfig(),
     private val recentEventLimit: Int = 50,
     private val playerStateHandle: PlayerStateHandle<PlayerFarmState>? = null,
-    private val playerStateFlushTimeoutMillis: Long = 3000L
+    private val playerStateFlushTimeoutMillis: Long = 3000L,
+    private val rankingCacheMillis: Long = 60_000L
 ) : AutoCloseable {
 
-    private val loadedStates = LinkedHashMap<String, PlayerFarmState>()
-    private val pendingStateLoads = LinkedHashMap<String, CompletableFuture<PlayerStateLoadState>>()
+    private val loadedStates = ConcurrentHashMap<String, PlayerFarmState>()
+    private val pendingStateLoads = ConcurrentHashMap<String, CompletableFuture<PlayerStateLoadState>>()
+    private val rankingCache = ConcurrentHashMap<RankingCategory, CachedRanking>()
+    private val knownPlayersByName = ConcurrentHashMap<String, KnownPlayer>()
 
     fun allCropDefinitions(): List<CropDefinition> {
         return cropDefinitions.values.sortedBy { it.id }
@@ -123,22 +127,89 @@ class FarmApplicationService(
         if (limit <= 0) {
             return emptyList()
         }
+        val entries = rankingSnapshot(category, System.currentTimeMillis(), allowRefresh = true)
+        return entries.take(limit)
+    }
+
+    fun getRankingPage(category: RankingCategory, page: Int, pageSize: Int, selfUuid: String? = null): RankingPage {
+        val safePageSize = pageSize.coerceAtLeast(1)
+        val entries = rankingSnapshot(category, System.currentTimeMillis(), allowRefresh = false)
+        val maxPage = ((entries.size - 1).coerceAtLeast(0)) / safePageSize
+        val safePage = page.coerceIn(0, maxPage)
+        val fromIndex = safePage * safePageSize
+        return RankingPage(
+            entries = entries.drop(fromIndex).take(safePageSize),
+            selfRank = selfUuid?.let { uuid -> entries.firstOrNull { it.uuid == uuid } },
+            page = safePage,
+            maxPage = maxPage,
+            totalEntries = entries.size
+        )
+    }
+
+    fun refreshRankingSnapshots() {
+        val now = System.currentTimeMillis()
         flushHandleSnapshotsForRanking()
-        return repository.loadAll()
-            .sortedWith(
-                compareByDescending<PlayerFarmState> { rankingValue(it, category) }
-                    .thenBy { it.name.lowercase() }
-                    .thenBy { it.uuid }
+        val states = runCatching { repository.loadAll() }
+            .getOrElse { throwable ->
+                logPlayerStateWarning("ranking-all", throwable.message ?: "ranking-refresh-failed")
+                return
+        }
+        states.forEach(::indexKnownPlayer)
+        RankingCategory.values().forEach { category ->
+            rankingCache[category] = CachedRanking(
+                entries = buildRankingEntries(states, category),
+                expiresAt = now + rankingCacheMillis.coerceAtLeast(1L)
             )
-            .take(limit)
-            .mapIndexed { index, state ->
-                RankingEntry(
-                    rank = index + 1,
-                    uuid = state.uuid,
-                    name = state.name,
-                    value = rankingValue(state, category)
-                )
+        }
+    }
+
+    fun refreshRankingSnapshot(category: RankingCategory) {
+        rankingSnapshot(category, System.currentTimeMillis(), allowRefresh = true, forceRefresh = true)
+    }
+
+    fun refreshKnownPlayerIndex() {
+        loadedStates.values.forEach(::indexKnownPlayer)
+        val states = runCatching { repository.loadAll() }
+            .getOrElse { throwable ->
+                logPlayerStateWarning("known-player-index", throwable.message ?: "known-player-index-refresh-failed")
+                return
+        }
+        states.forEach(::indexKnownPlayer)
+    }
+
+    fun findKnownPlayerByName(name: String): KnownPlayer? {
+        val key = normalizePlayerName(name)
+        if (key.isEmpty()) {
+            return null
+        }
+        knownPlayersByName[key]?.let { return it }
+        loadedStates.values.forEach(::indexKnownPlayer)
+        return knownPlayersByName[key]
+    }
+
+    private fun rankingSnapshot(
+        category: RankingCategory,
+        now: Long,
+        allowRefresh: Boolean,
+        forceRefresh: Boolean = false
+    ): List<RankingEntry> {
+        val cached = rankingCache[category]
+        if (!forceRefresh && cached != null && (cached.expiresAt > now || !allowRefresh)) {
+            return cached.entries
+        }
+        if (!allowRefresh) {
+            return emptyList()
+        }
+        flushHandleSnapshotsForRanking()
+        val states = runCatching { repository.loadAll() }
+            .getOrElse { throwable ->
+                logPlayerStateWarning("ranking-${category.name.lowercase()}", throwable.message ?: "ranking-refresh-failed")
+                return cached?.entries ?: throw throwable
             }
+        states.forEach(::indexKnownPlayer)
+        val entries = buildRankingEntries(states, category)
+        rankingCache[category] = CachedRanking(entries, now + rankingCacheMillis.coerceAtLeast(1L))
+        return entries
     }
 
     fun sendFriendRequest(
@@ -598,6 +669,8 @@ class FarmApplicationService(
             pendingStateLoads.clear()
         }
         loadedStates.clear()
+        rankingCache.clear()
+        knownPlayersByName.clear()
     }
 
     private fun requirePlayer(uuid: String): PlayerFarmState {
@@ -614,11 +687,14 @@ class FarmApplicationService(
 
     private fun cacheState(state: PlayerFarmState): PlayerFarmState {
         loadedStates[state.uuid] = state
+        indexKnownPlayer(state)
         return state
     }
 
     private fun persistState(state: PlayerFarmState): PlayerFarmState {
         loadedStates[state.uuid] = state
+        indexKnownPlayer(state)
+        expireRankingCache()
         if (playerStateHandle != null) {
             val playerId = parsePlayerId(state.uuid)
             playerStateHandle.setSnapshot(playerId, state)
@@ -847,6 +923,7 @@ class FarmApplicationService(
         future.whenComplete { result, throwable ->
             if (throwable != null) {
                 loadedStates.remove(uuid)
+                expireRankingCache()
                 logPlayerStateWarning(uuid, throwable.message ?: "save-exception")
                 return@whenComplete
             }
@@ -855,6 +932,7 @@ class FarmApplicationService(
                 PlayerStateSaveResult.NO_CHANGES -> Unit
                 else -> {
                     loadedStates.remove(uuid)
+                    expireRankingCache()
                     logPlayerStateWarning(uuid, result?.name ?: "save-failed")
                 }
             }
@@ -864,4 +942,43 @@ class FarmApplicationService(
     private fun logPlayerStateWarning(uuid: String, reason: String) {
         java.util.logging.Logger.getLogger("QQFarm-v2").warning("player-state issue for $uuid: $reason")
     }
+
+    private fun indexKnownPlayer(state: PlayerFarmState) {
+        val key = normalizePlayerName(state.name)
+        if (key.isNotEmpty()) {
+            knownPlayersByName[key] = KnownPlayer(uuid = state.uuid, name = state.name)
+        }
+    }
+
+    private fun buildRankingEntries(states: List<PlayerFarmState>, category: RankingCategory): List<RankingEntry> {
+        return states
+            .sortedWith(
+                compareByDescending<PlayerFarmState> { rankingValue(it, category) }
+                    .thenBy { it.name.lowercase() }
+                    .thenBy { it.uuid }
+            )
+            .mapIndexed { index, state ->
+                RankingEntry(
+                    rank = index + 1,
+                    uuid = state.uuid,
+                    name = state.name,
+                    value = rankingValue(state, category)
+                )
+            }
+    }
+
+    private fun expireRankingCache() {
+        rankingCache.entries.forEach { (category, cached) ->
+            rankingCache[category] = cached.copy(expiresAt = 0L)
+        }
+    }
+
+    private fun normalizePlayerName(name: String): String {
+        return name.trim().lowercase()
+    }
+
+    private data class CachedRanking(
+        val entries: List<RankingEntry>,
+        val expiresAt: Long
+    )
 }

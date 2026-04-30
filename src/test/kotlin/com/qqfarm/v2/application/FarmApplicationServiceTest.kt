@@ -764,6 +764,165 @@ class FarmApplicationServiceTest {
         assertEquals(listOf("Alex", "Steve", "Bob"), goldRank.map { it.name })
         assertEquals(listOf("Bob", "Alex", "Steve"), harvestRank.map { it.name })
         assertEquals(listOf(1, 2, 3), harvestRank.map { it.rank })
+
+        val goldPage = service.getRankingPage(RankingCategory.GOLD_EARNED, page = 0, pageSize = 2, selfUuid = "player-1")
+        assertEquals(listOf("Alex", "Steve"), goldPage.entries.map { it.name })
+        assertEquals(3, goldPage.selfRank?.rank)
+        assertEquals(1, goldPage.maxPage)
+    }
+
+    @Test
+    fun `ranking reuses cached snapshot until service mutates state`() {
+        val repo = CountingRepository()
+        val engine = FarmEngine(rules)
+        repo.save(
+            engine.createNewPlayer(uuid = "player-1", name = "Alex").copy(
+                warehouse = mapOf("wheat" to 2),
+                stats = PlayerStats(totalEarnedGold = 10)
+            )
+        )
+        val economy = FakeEconomyGateway(gold = 0, points = 0)
+        val service = FarmApplicationService(
+            repository = repo,
+            engine = engine,
+            economyGateway = economy,
+            cropDefinitions = mapOf("wheat" to wheat)
+        )
+
+        assertEquals(listOf("Alex"), service.getRanking(RankingCategory.GOLD_EARNED).map { it.name })
+        assertEquals(listOf("Alex"), service.getRanking(RankingCategory.GOLD_EARNED).map { it.name })
+        assertEquals(1, repo.loadAllCount)
+
+        service.sellCrop(uuid = "player-1", cropId = "wheat", amount = 1)
+        assertEquals(listOf(16L), service.getRanking(RankingCategory.GOLD_EARNED).map { it.value })
+        assertEquals(2, repo.loadAllCount)
+    }
+
+    @Test
+    fun `ranking refresh failure keeps last successful snapshot`() {
+        val repo = FlakyLoadAllRepository(failAfterLoadAllCount = 1)
+        val engine = FarmEngine(rules)
+        repo.save(engine.createNewPlayer(uuid = "player-1", name = "Alex").copy(level = 3))
+        val service = FarmApplicationService(
+            repository = repo,
+            engine = engine,
+            economyGateway = FakeEconomyGateway(gold = 0, points = 0),
+            cropDefinitions = mapOf("wheat" to wheat),
+            rankingCacheMillis = 1L
+        )
+
+        assertEquals(listOf("Alex"), service.getRanking(RankingCategory.LEVEL).map { it.name })
+        Thread.sleep(5L)
+        assertEquals(listOf("Alex"), service.getRanking(RankingCategory.LEVEL).map { it.name })
+        assertEquals(2, repo.loadAllCount)
+    }
+
+    @Test
+    fun `known player index resolves names case insensitively without repeated full scans`() {
+        val repo = CountingRepository()
+        val engine = FarmEngine(rules)
+        repo.save(engine.createNewPlayer(uuid = "player-1", name = "Alex"))
+        repo.save(engine.createNewPlayer(uuid = "player-2", name = "Steve"))
+        val service = FarmApplicationService(
+            repository = repo,
+            engine = engine,
+            economyGateway = FakeEconomyGateway(gold = 0, points = 0),
+            cropDefinitions = mapOf("wheat" to wheat)
+        )
+
+        service.refreshKnownPlayerIndex()
+
+        assertEquals("player-1", service.findKnownPlayerByName("alex")?.uuid)
+        assertEquals("Steve", service.findKnownPlayerByName("STEVE")?.name)
+        assertEquals(null, service.findKnownPlayerByName("Missing"))
+        assertEquals(1, repo.loadAllCount)
+    }
+
+    @Test
+    fun `known player lookup does not scan repository synchronously`() {
+        val repo = CountingRepository()
+        val engine = FarmEngine(rules)
+        repo.save(engine.createNewPlayer(uuid = "player-1", name = "Alex"))
+        val service = FarmApplicationService(
+            repository = repo,
+            engine = engine,
+            economyGateway = FakeEconomyGateway(gold = 0, points = 0),
+            cropDefinitions = mapOf("wheat" to wheat)
+        )
+
+        assertNull(service.findKnownPlayerByName("alex"))
+        assertEquals(0, repo.loadAllCount)
+    }
+
+    @Test
+    fun `ranking page reads cached snapshot without triggering repository scan`() {
+        val repo = CountingRepository()
+        val engine = FarmEngine(rules)
+        repo.save(engine.createNewPlayer(uuid = "player-1", name = "Alex").copy(level = 3))
+        val service = FarmApplicationService(
+            repository = repo,
+            engine = engine,
+            economyGateway = FakeEconomyGateway(gold = 0, points = 0),
+            cropDefinitions = mapOf("wheat" to wheat)
+        )
+
+        assertEquals(emptyList<String>(), service.getRankingPage(RankingCategory.LEVEL, page = 0, pageSize = 5).entries.map { it.name })
+        assertEquals(0, repo.loadAllCount)
+
+        service.refreshRankingSnapshot(RankingCategory.LEVEL)
+
+        assertEquals(listOf("Alex"), service.getRankingPage(RankingCategory.LEVEL, page = 0, pageSize = 5).entries.map { it.name })
+        assertEquals(1, repo.loadAllCount)
+    }
+
+    @Test
+    fun `ranking refresh snapshots loads repository once for every category`() {
+        val repo = CountingRepository()
+        val engine = FarmEngine(rules)
+        repo.save(engine.createNewPlayer(uuid = "player-1", name = "Alex").copy(level = 3))
+        repo.save(engine.createNewPlayer(uuid = "player-2", name = "Bob").copy(level = 5))
+        val service = FarmApplicationService(
+            repository = repo,
+            engine = engine,
+            economyGateway = FakeEconomyGateway(gold = 0, points = 0),
+            cropDefinitions = mapOf("wheat" to wheat)
+        )
+
+        service.refreshRankingSnapshots()
+
+        assertEquals(1, repo.loadAllCount)
+        assertEquals(listOf("Bob", "Alex"), service.getRankingPage(RankingCategory.LEVEL, page = 0, pageSize = 5).entries.map { it.name })
+    }
+
+    @Test
+    fun `ranking page keeps last snapshot after mutation until background refresh`() {
+        val repo = CountingRepository()
+        val engine = FarmEngine(rules)
+        repo.save(
+            engine.createNewPlayer(uuid = "player-1", name = "Alex").copy(
+                warehouse = mapOf("wheat" to 2),
+                stats = PlayerStats(totalEarnedGold = 10)
+            )
+        )
+        val service = FarmApplicationService(
+            repository = repo,
+            engine = engine,
+            economyGateway = FakeEconomyGateway(gold = 0, points = 0),
+            cropDefinitions = mapOf("wheat" to wheat)
+        )
+        service.refreshRankingSnapshot(RankingCategory.GOLD_EARNED)
+
+        service.sellCrop(uuid = "player-1", cropId = "wheat", amount = 1)
+
+        val stalePage = service.getRankingPage(RankingCategory.GOLD_EARNED, page = 0, pageSize = 5)
+        assertEquals(listOf("Alex"), stalePage.entries.map { it.name })
+        assertEquals(listOf(10L), stalePage.entries.map { it.value })
+        assertEquals(1, repo.loadAllCount)
+
+        service.refreshRankingSnapshot(RankingCategory.GOLD_EARNED)
+
+        assertEquals(listOf(16L), service.getRankingPage(RankingCategory.GOLD_EARNED, page = 0, pageSize = 5).entries.map { it.value })
+        assertEquals(2, repo.loadAllCount)
     }
 
     @Test
@@ -822,6 +981,51 @@ class FarmApplicationServiceTest {
         override fun load(uuid: String): PlayerFarmState? = states[uuid]
 
         override fun loadAll(): List<PlayerFarmState> = states.values.toList()
+
+        override fun save(state: PlayerFarmState) {
+            states[state.uuid] = state
+        }
+
+        override fun delete(uuid: String) {
+            states.remove(uuid)
+        }
+    }
+
+    private class CountingRepository : FarmRepository {
+        private val states = LinkedHashMap<String, PlayerFarmState>()
+        var loadAllCount = 0
+            private set
+
+        override fun load(uuid: String): PlayerFarmState? = states[uuid]
+
+        override fun loadAll(): List<PlayerFarmState> {
+            loadAllCount++
+            return states.values.toList()
+        }
+
+        override fun save(state: PlayerFarmState) {
+            states[state.uuid] = state
+        }
+
+        override fun delete(uuid: String) {
+            states.remove(uuid)
+        }
+    }
+
+    private class FlakyLoadAllRepository(
+        private val failAfterLoadAllCount: Int
+    ) : FarmRepository {
+        private val states = LinkedHashMap<String, PlayerFarmState>()
+        var loadAllCount = 0
+            private set
+
+        override fun load(uuid: String): PlayerFarmState? = states[uuid]
+
+        override fun loadAll(): List<PlayerFarmState> {
+            loadAllCount++
+            check(loadAllCount <= failAfterLoadAllCount) { "load-all-failed" }
+            return states.values.toList()
+        }
 
         override fun save(state: PlayerFarmState) {
             states[state.uuid] = state

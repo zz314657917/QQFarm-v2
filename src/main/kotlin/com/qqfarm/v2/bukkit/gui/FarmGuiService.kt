@@ -444,8 +444,8 @@ class FarmGuiService {
             }
             layout.nextPageSlot -> {
                 val pageSize = rankEntrySlots().size.coerceAtLeast(1)
-                val maxPage = ((QQFarmRuntime.service.getRanking(holder.category, Int.MAX_VALUE).size - 1).coerceAtLeast(0)) / pageSize
-                if (holder.page < maxPage) {
+                val page = QQFarmRuntime.service.getRankingPage(holder.category, holder.page, pageSize)
+                if (holder.page < page.maxPage) {
                     openRankMenu(player, holder.category, holder.page + 1)
                 }
             }
@@ -857,11 +857,11 @@ class FarmGuiService {
     private fun renderRankMenu(inventory: Inventory, player: Player, category: RankingCategory, page: Int) {
         inventory.clear()
         val layout = QQFarmRuntime.config.gui.rank
-        val allEntries = QQFarmRuntime.service.getRanking(category, Int.MAX_VALUE)
         val pageSize = rankEntrySlots().size.coerceAtLeast(1)
-        val safePage = page.coerceAtLeast(0)
-        val pageEntries = allEntries.drop(safePage * pageSize).take(pageSize)
-        val selfRank = allEntries.firstOrNull { it.uuid == player.uniqueId.toString() }
+        val rankingPage = QQFarmRuntime.service.getRankingPage(category, page, pageSize, player.uniqueId.toString())
+        val safePage = rankingPage.page
+        val pageEntries = rankingPage.entries
+        val selfRank = rankingPage.selfRank
 
         inventory.setItemIfValid(
             layout.summarySlot,

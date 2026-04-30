@@ -24,15 +24,17 @@ val kotlinRuntimeVersion = "1.8.22"
 val coroutineRuntimeVersion = "1.7.3"
 
 val localServerDir = providers.gradleProperty("localServerDir")
-    .orElse("F:/minecraft/server/paper-1.12.2")
+    .orElse(providers.environmentVariable("QQFARM_LOCAL_SERVER_DIR"))
 
 val localServerJar = providers.gradleProperty("localServerJar")
-    .orElse("F:/mcplugins/CatServer-1.12.2/build/distributions/CatServer-universal.jar")
+    .orElse(providers.environmentVariable("QQFARM_LOCAL_SERVER_JAR"))
 
 val localServerRuntimeDir = providers.gradleProperty("localServerRuntimeDir")
-    .orElse("F:/mcplugins/CatServer-1.12.2/build/server-qqfarm-v2")
+    .orElse(providers.environmentVariable("QQFARM_LOCAL_SERVER_RUNTIME_DIR"))
 
-val lmCoreV2Jar = file("F:/mcplugins/LmCore-v2/target/lm-core-1.1.0-SNAPSHOT.jar")
+// Optional real LmCore API jar for local integration checks. Normal test/build uses compile-only stubs.
+val lmCoreV2JarPath = providers.gradleProperty("lmCoreV2Jar")
+    .orElse(providers.environmentVariable("LMCORE_V2_JAR"))
 
 val taboolibOfflineBundle by configurations.creating {
     isCanBeConsumed = false
@@ -51,13 +53,37 @@ repositories {
     maven("https://repo.codemc.io/repository/maven-releases/")
 }
 
+sourceSets {
+    named("main") {
+        java.setSrcDirs(emptyList<String>())
+        resources.setSrcDirs(listOf("src/main/resources"))
+    }
+    named("test") {
+        java.setSrcDirs(emptyList<String>())
+        resources.setSrcDirs(listOf("src/test/resources"))
+    }
+    create("lmcoreApiStubs") {
+        java.setSrcDirs(listOf("src/lmcoreApiStubs/java"))
+        resources.setSrcDirs(emptyList<String>())
+    }
+}
+
+val lmCoreApiStubsJar by tasks.registering(Jar::class) {
+    archiveClassifier.set("lmcore-api-stubs")
+    from(sourceSets.named("lmcoreApiStubs").get().output)
+}
+
 dependencies {
     compileOnly(kotlin("stdlib"))
     compileOnly("org.spigotmc:spigot-api:1.12.2-R0.1-SNAPSHOT")
     compileOnly("me.clip:placeholderapi:2.11.5")
     compileOnly("com.github.MilkBowl:VaultAPI:1.7.1")
     compileOnly("org.black_ixx:playerpoints:3.2.5")
-    compileOnly(files(lmCoreV2Jar))
+    lmCoreV2JarPath.orNull
+        ?.let(::file)
+        ?.takeIf { it.exists() }
+        ?.let { compileOnly(files(it)) }
+    compileOnly(files(tasks.named("lmCoreApiStubsJar")))
 
     implementation("com.google.code.gson:gson:2.10.1")
 
@@ -67,7 +93,11 @@ dependencies {
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.10.2")
     testImplementation("org.spigotmc:spigot-api:1.12.2-R0.1-SNAPSHOT")
     testImplementation("com.h2database:h2:2.2.224")
-    testImplementation(files(lmCoreV2Jar))
+    lmCoreV2JarPath.orNull
+        ?.let(::file)
+        ?.takeIf { it.exists() }
+        ?.let { testImplementation(files(it)) }
+    testImplementation(files(tasks.named("lmCoreApiStubsJar")))
 
     taboolibOfflineBundle("io.izzel.taboolib:common:$tabooLibVersion")
     taboolibOfflineBundle("io.izzel.taboolib:common-env:$tabooLibVersion")
@@ -127,17 +157,6 @@ taboolib {
 java {
     sourceCompatibility = JavaVersion.VERSION_1_8
     targetCompatibility = JavaVersion.VERSION_1_8
-}
-
-sourceSets {
-    named("main") {
-        java.setSrcDirs(emptyList<String>())
-        resources.setSrcDirs(listOf("src/main/resources"))
-    }
-    named("test") {
-        java.setSrcDirs(emptyList<String>())
-        resources.setSrcDirs(listOf("src/test/resources"))
-    }
 }
 
 tasks.withType<Test> {
@@ -222,7 +241,9 @@ val deployToLocalTestServer by tasks.registering {
     outputs.upToDateWhen { false }
 
     doLast {
-        val serverRoot = file(localServerDir.get())
+        val serverRoot = file(
+            localServerDir.orNull ?: error("Set -PlocalServerDir or QQFARM_LOCAL_SERVER_DIR before running deployToLocalTestServer.")
+        )
         val pluginTargetDir = serverRoot.resolve("plugins").apply { mkdirs() }
         val librariesTargetDir = serverRoot.resolve("libraries").apply { mkdirs() }
         val bundleRoot = layout.buildDirectory.dir("offline-server-bundle").get().asFile
@@ -245,8 +266,14 @@ val prepareOfflineServerRuntime by tasks.registering {
     outputs.upToDateWhen { false }
 
     doLast {
-        val runtimeRoot = file(localServerRuntimeDir.get())
-        val serverJar = file(localServerJar.get())
+        val runtimeRoot = file(
+            localServerRuntimeDir.orNull
+                ?: error("Set -PlocalServerRuntimeDir or QQFARM_LOCAL_SERVER_RUNTIME_DIR before running prepareOfflineServerRuntime.")
+        )
+        val serverJar = file(
+            localServerJar.orNull
+                ?: error("Set -PlocalServerJar or QQFARM_LOCAL_SERVER_JAR before running prepareOfflineServerRuntime.")
+        )
         val bundleRoot = layout.buildDirectory.dir("offline-server-bundle").get().asFile
 
         require(serverJar.exists()) {

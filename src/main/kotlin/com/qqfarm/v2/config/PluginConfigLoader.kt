@@ -59,25 +59,26 @@ object PluginConfigLoader {
                     lmCoreProfile = yaml.getString("storage.mysql.lmcore-profile", "QQFarm") ?: "QQFarm"
                 )
             ),
-            fertilizerGoldCost = yaml.getLong("shop.fertilizer.gold-cost", 50L),
-            fertilizerPointCost = yaml.getInt("shop.fertilizer.point-cost", 1),
-            growthRefreshTicks = yaml.getLong("scheduler.growth-refresh-ticks", 100L),
+            fertilizerGoldCost = yaml.getLong("shop.fertilizer.gold-cost", 50L).coerceAtLeast(0L),
+            fertilizerPointCost = yaml.getInt("shop.fertilizer.point-cost", 1).coerceAtLeast(0),
+            growthRefreshTicks = yaml.getLong("scheduler.growth-refresh-ticks", 100L).coerceAtLeast(1L),
             rules = FarmRules(
-                initialUnlockedLands = yaml.getInt("game.initial-unlocked-lands", 2),
-                maxLands = yaml.getInt("game.max-lands", 24),
-                warehouseBaseCapacity = yaml.getInt("game.warehouse-base-capacity", 200),
-                fertilizerMinutesPerPurchase = yaml.getInt("game.fertilizer.minutes-per-purchase", 5),
-                fertilizerGrowthReductionPercent = yaml.getInt("game.fertilizer.growth-reduction-percent", 20),
-                landUnlockBaseGold = yaml.getLong("game.land-unlock.base-gold", 100L),
-                landUnlockGoldStep = yaml.getLong("game.land-unlock.gold-step", 50L),
-                landUnlockBasePoints = yaml.getInt("game.land-unlock.base-points", 2),
-                landUnlockPointsStep = yaml.getInt("game.land-unlock.points-step", 1),
+                initialUnlockedLands = yaml.getInt("game.initial-unlocked-lands", 2).coerceAtLeast(1),
+                maxLands = yaml.getInt("game.max-lands", 24)
+                    .coerceAtLeast(yaml.getInt("game.initial-unlocked-lands", 2).coerceAtLeast(1)),
+                warehouseBaseCapacity = yaml.getInt("game.warehouse-base-capacity", 200).coerceAtLeast(1),
+                fertilizerMinutesPerPurchase = yaml.getInt("game.fertilizer.minutes-per-purchase", 5).coerceAtLeast(1),
+                fertilizerGrowthReductionPercent = yaml.getInt("game.fertilizer.growth-reduction-percent", 20).coerceIn(0, 100),
+                landUnlockBaseGold = yaml.getLong("game.land-unlock.base-gold", 100L).coerceAtLeast(0L),
+                landUnlockGoldStep = yaml.getLong("game.land-unlock.gold-step", 50L).coerceAtLeast(0L),
+                landUnlockBasePoints = yaml.getInt("game.land-unlock.base-points", 2).coerceAtLeast(0),
+                landUnlockPointsStep = yaml.getInt("game.land-unlock.points-step", 1).coerceAtLeast(0),
                 harvestExpFormula = yaml.getString(
                     "game.progression.harvest-exp-formula",
                     "required-level-times-yield"
                 ) ?: "required-level-times-yield",
-                levelExpBase = yaml.getInt("game.progression.level-exp-base", 100),
-                levelExpStep = yaml.getInt("game.progression.level-exp-step", 100)
+                levelExpBase = yaml.getInt("game.progression.level-exp-base", 100).coerceAtLeast(1),
+                levelExpStep = yaml.getInt("game.progression.level-exp-step", 100).coerceAtLeast(0)
             ),
             breeder = BreederConfig(
                 slots = BreederSlotConfig(

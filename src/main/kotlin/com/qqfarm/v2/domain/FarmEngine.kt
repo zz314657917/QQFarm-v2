@@ -111,13 +111,11 @@ class FarmEngine(
         )
     }
 
+    @Suppress("UNUSED_PARAMETER")
     fun refreshGrowth(state: PlayerFarmState, definitions: Map<String, CropDefinition>, now: Long): PlayerFarmState {
         var refreshed = state
         if (refreshed.fertilizerUntil != 0L && refreshed.fertilizerUntil <= now) {
             refreshed = refreshed.copy(fertilizerUntil = 0L)
-        }
-        if (definitions.isEmpty() && now < 0) {
-            return refreshed
         }
         return refreshed
     }

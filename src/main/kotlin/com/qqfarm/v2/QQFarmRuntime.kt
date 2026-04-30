@@ -8,16 +8,26 @@ import com.qqfarm.v2.infrastructure.hook.CompositeEconomyGateway
 
 object QQFarmRuntime {
 
-    lateinit var config: PluginConfig
-        private set
-    lateinit var messages: MessageBundle
-        private set
-    lateinit var repository: FarmRepository
-        private set
-    lateinit var service: FarmApplicationService
-        private set
-    lateinit var economy: CompositeEconomyGateway
-        private set
+    private var configRef: PluginConfig? = null
+    private var messagesRef: MessageBundle? = null
+    private var repositoryRef: FarmRepository? = null
+    private var serviceRef: FarmApplicationService? = null
+    private var economyRef: CompositeEconomyGateway? = null
+
+    val config: PluginConfig
+        get() = configRef ?: error("runtime-not-installed")
+    val messages: MessageBundle
+        get() = messagesRef ?: error("runtime-not-installed")
+    val repository: FarmRepository
+        get() = repositoryRef ?: error("runtime-not-installed")
+    val service: FarmApplicationService
+        get() = serviceRef ?: error("runtime-not-installed")
+    val economy: CompositeEconomyGateway
+        get() = economyRef ?: error("runtime-not-installed")
+
+    fun isInstalled(): Boolean {
+        return configRef != null && messagesRef != null && repositoryRef != null && serviceRef != null && economyRef != null
+    }
 
     fun install(
         config: PluginConfig,
@@ -26,19 +36,20 @@ object QQFarmRuntime {
         service: FarmApplicationService,
         economy: CompositeEconomyGateway
     ) {
-        this.config = config
-        this.messages = messages
-        this.repository = repository
-        this.service = service
-        this.economy = economy
+        this.configRef = config
+        this.messagesRef = messages
+        this.repositoryRef = repository
+        this.serviceRef = service
+        this.economyRef = economy
     }
 
     fun reset() {
-        if (::service.isInitialized) {
-            service.close()
-        }
-        if (::repository.isInitialized) {
-            repository.close()
-        }
+        serviceRef?.close()
+        repositoryRef?.close()
+        serviceRef = null
+        repositoryRef = null
+        economyRef = null
+        messagesRef = null
+        configRef = null
     }
 }

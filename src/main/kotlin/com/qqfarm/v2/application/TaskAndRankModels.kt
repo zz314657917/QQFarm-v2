@@ -29,3 +29,16 @@ data class RankingEntry(
     val name: String,
     val value: Long
 )
+
+data class RankingPage(
+    val entries: List<RankingEntry>,
+    val selfRank: RankingEntry?,
+    val page: Int,
+    val maxPage: Int,
+    val totalEntries: Int
+)
+
+data class KnownPlayer(
+    val uuid: String,
+    val name: String
+)
